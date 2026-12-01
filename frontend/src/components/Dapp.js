@@ -34,6 +34,7 @@ export class Dapp extends React.Component {
       mostrarCriar: false,        // formulário de novo grupo aberto?
       grupoAberto: undefined,     // endereço do grupo exibido (undefined = lista)
       detalhe: undefined,         // dados do grupo aberto (undefined = carregando)
+      detalheErro: undefined,     // falha ao carregar o grupo aberto
 
       // Transações
       txBeingSent: undefined,     // hash da transação aguardando mineração
@@ -117,13 +118,33 @@ export class Dapp extends React.Component {
         )}
 
         {/* Tela de um grupo */}
-        {grupoAberto && (
+        {grupoAberto && this.state.detalheErro && (
+          <div>
+            <button
+              className="btn btn-sm btn-outline-secondary mb-3"
+              onClick={() => this._fecharGrupo()}
+            >
+              ← Meus grupos
+            </button>
+            <div className="alert alert-danger">
+              Não foi possível carregar o grupo: {this.state.detalheErro}
+            </div>
+            <button
+              className="btn btn-primary"
+              onClick={() => this._abrirGrupo(grupoAberto)}
+            >
+              Tentar de novo
+            </button>
+          </div>
+        )}
+
+        {grupoAberto && !this.state.detalheErro && (
           detalhe ? (
             <DetalheGrupo
               grupo={detalhe}
               meuEndereco={selectedAddress}
               voltar={() => this._fecharGrupo()}
-              atualizar={() => this._carregarDetalhe(grupoAberto)}
+              atualizar={() => this._abrirGrupo(grupoAberto)}
               registrarDespesa={(...args) => this._registrarDespesa(grupoAberto, ...args)}
               quitar={(...args) => this._quitar(grupoAberto, ...args)}
               adicionarMembro={(...args) => this._adicionarMembro(grupoAberto, ...args)}
@@ -248,6 +269,11 @@ export class Dapp extends React.Component {
       this._signer
     );
 
+    // Bloco em que a Factory foi implantada: os eventos só podem estar dali
+    // em diante. Sem isso, na Sepolia o histórico varreria milhões de blocos.
+    this._blocoDeploy = enderecos.deployBlock || 0;
+    this._chainId = chainId;
+
     try {
       // Existe mesmo um contrato nesse endereço? Na rede local, a Factory some
       // sempre que o "npx hardhat node" é reiniciado sem um novo deploy.
@@ -319,12 +345,21 @@ export class Dapp extends React.Component {
   // Tela de um grupo
   // ------------------------------------------------------------------
   async _abrirGrupo(endereco) {
-    this.setState({ grupoAberto: endereco, detalhe: undefined, mostrarCriar: false });
-    await this._carregarDetalhe(endereco);
+    this.setState({
+      grupoAberto: endereco, detalhe: undefined, detalheErro: undefined, mostrarCriar: false,
+    });
+    try {
+      await this._carregarDetalhe(endereco);
+    } catch (error) {
+      console.error(error);
+      if (this.state.grupoAberto === endereco) {
+        this.setState({ detalheErro: error.message || String(error) });
+      }
+    }
   }
 
   _fecharGrupo() {
-    this.setState({ grupoAberto: undefined, detalhe: undefined });
+    this.setState({ grupoAberto: undefined, detalhe: undefined, detalheErro: undefined });
     this._carregarGrupos(); // saldos podem ter mudado
   }
 
@@ -348,8 +383,8 @@ export class Dapp extends React.Component {
     // 2. Histórico: lido dos EVENTOS emitidos pelo contrato
     //    (a lista de participantes de cada despesa só existe no evento)
     const [despesas, quitacoes] = await Promise.all([
-      g.queryFilter(g.filters.DespesaRegistrada(), 0, "latest"),
-      g.queryFilter(g.filters.DividaQuitada(), 0, "latest"),
+      this._buscarEventos(g, g.filters.DespesaRegistrada()),
+      this._buscarEventos(g, g.filters.DividaQuitada()),
     ]);
 
     // Data de cada evento = timestamp do bloco em que ele foi minerado
@@ -399,6 +434,26 @@ export class Dapp extends React.Component {
     }
   }
 
+  // Busca eventos de um contrato a partir do bloco do deploy da Factory.
+  // Se o nó recusar o intervalo inteiro (alguns limitam o tamanho da busca),
+  // refaz em pedaços de 10.000 blocos.
+  async _buscarEventos(contrato, filtro) {
+    const inicio = this._blocoDeploy;
+    try {
+      return await contrato.queryFilter(filtro, inicio, "latest");
+    } catch (error) {
+      console.warn("Busca de eventos recusada; tentando em pedaços.", error);
+      const fim = await this._provider.getBlockNumber();
+      const PASSO = 10000;
+      const eventos = [];
+      for (let de = inicio; de <= fim; de += PASSO) {
+        const ate = Math.min(de + PASSO - 1, fim);
+        eventos.push(...(await contrato.queryFilter(filtro, de, ate)));
+      }
+      return eventos;
+    }
+  }
+
   // ------------------------------------------------------------------
   // Eventos em tempo real (requisito 3: a interface CAPTURA os eventos)
   // ------------------------------------------------------------------
@@ -409,7 +464,9 @@ export class Dapp extends React.Component {
     this._gruposEscutados = {};
 
     // De quanto em quanto tempo o ethers pergunta à rede por eventos novos
-    this._provider.pollingInterval = 1000;
+    // Na rede local os blocos saem na hora; na Sepolia, a cada ~12 s.
+    // Consultar a cada 4 s na Sepolia evita requisições à toa.
+    this._provider.pollingInterval = this._chainId === 31337 ? 1000 : 4000;
 
     // Só interessam eventos a partir de agora (o histórico vem do queryFilter)
     this._blocoInicial = await this._provider.getBlockNumber();
@@ -470,7 +527,7 @@ export class Dapp extends React.Component {
 
       await this._carregarGrupos();
       if (this.state.grupoAberto) {
-        await this._carregarDetalhe(this.state.grupoAberto);
+        await this._carregarDetalhe(this.state.grupoAberto).catch(console.error);
       }
 
       // Só avisa sobre grupos dos quais o usuário participa
@@ -552,7 +609,7 @@ export class Dapp extends React.Component {
       this._grupo(enderecoGrupo).registrarDespesa(descricao, valorWei, participantes)
     );
     if (ok) {
-      await this._carregarDetalhe(enderecoGrupo);
+      await this._carregarDetalhe(enderecoGrupo).catch(console.error);
     }
     return ok;
   }
@@ -563,7 +620,7 @@ export class Dapp extends React.Component {
       this._grupo(enderecoGrupo).quitar(credor, { value: valorWei })
     );
     if (ok) {
-      await this._carregarDetalhe(enderecoGrupo);
+      await this._carregarDetalhe(enderecoGrupo).catch(console.error);
     }
     return ok;
   }
@@ -575,7 +632,7 @@ export class Dapp extends React.Component {
       this._factory.adicionarMembro(enderecoGrupo, novo, apelido)
     );
     if (ok) {
-      await this._carregarDetalhe(enderecoGrupo);
+      await this._carregarDetalhe(enderecoGrupo).catch(console.error);
     }
     return ok;
   }
