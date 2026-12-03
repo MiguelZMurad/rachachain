@@ -1,28 +1,28 @@
 import React from "react";
+import { WalletScreen } from "./WalletScreen";
 
 export function NoWalletDetected() {
   return (
-    <div className="container">
-      <div className="row justify-content-md-center">
-        <div className="col-6 p-4 text-center">
-          <p>
-            No Ethereum wallet was detected. <br />
-            Please install{" "}
-            <a
-              href="https://www.coinbase.com/wallet"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Coinbase Wallet
-            </a>
-            or{" "}
-            <a href="http://metamask.io" target="_blank" rel="noopener noreferrer">
-              MetaMask
-            </a>
-            .
-          </p>
-        </div>
+    <WalletScreen>
+      <p>Nenhuma carteira Ethereum foi detectada neste navegador. Instale uma carteira para acessar seus grupos.</p>
+      <div className="page-actions">
+        <a
+          className="btn btn-primary"
+          href="http://metamask.io"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          MetaMask <span aria-hidden="true">↗</span>
+        </a>
+        <a
+          className="btn btn-outline-secondary"
+          href="https://www.coinbase.com/wallet"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Coinbase Wallet <span aria-hidden="true">↗</span>
+        </a>
       </div>
-    </div>
+    </WalletScreen>
   );
 }

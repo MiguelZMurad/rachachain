@@ -2,17 +2,10 @@ const { expect } = require("chai");
 const { loadFixture } = require("@nomicfoundation/hardhat-network-helpers");
 const { anyValue } = require("@nomicfoundation/hardhat-chai-matchers/withArgs");
 
-// Atalho: "0.01" ETH -> wei
 const eth = (n) => ethers.utils.parseEther(String(n));
 
 describe("RachaChain", function () {
-  // ===================================================================
-  // Fixtures
-  // ===================================================================
 
-  // Factory implantada, ainda sem grupos.
-  // Contas: ana (criadora), bruno e carla (membros iniciais),
-  //         dani (entra depois), intruso (nunca é membro).
   async function deployFactoryFixture() {
     const [ana, bruno, carla, dani, intruso] = await ethers.getSigners();
 
@@ -23,7 +16,6 @@ describe("RachaChain", function () {
     return { factory, ana, bruno, carla, dani, intruso };
   }
 
-  // Factory + um grupo "Viagem" criado pela ana, com bruno e carla.
   async function grupoFixture() {
     const base = await deployFactoryFixture();
     const { factory, ana, bruno, carla } = base;
@@ -38,7 +30,7 @@ describe("RachaChain", function () {
     return { ...base, grupo };
   }
 
-  // Soma dos saldos de todos os membros (deve ser sempre zero)
+
   async function somaSaldos(grupo) {
     const membros = await grupo.getMembros();
     let soma = ethers.BigNumber.from(0);
@@ -48,9 +40,9 @@ describe("RachaChain", function () {
     return soma;
   }
 
-  // ===================================================================
-  // GrupoFactory: criação de grupos (Contract Factory)
-  // ===================================================================
+
+
+  
   describe("GrupoFactory - criarGrupo", function () {
     it("Deve criar um novo contrato Grupo e registrá-lo", async function () {
       const { factory, grupo } = await loadFixture(grupoFixture);

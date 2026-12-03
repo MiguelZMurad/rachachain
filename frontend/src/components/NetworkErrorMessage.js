@@ -8,7 +8,7 @@ export function NetworkErrorMessage({ message, dismiss }) {
         type="button"
         className="close"
         data-dismiss="alert"
-        aria-label="Close"
+        aria-label="Fechar"
         onClick={dismiss}
       >
         <span aria-hidden="true">&times;</span>

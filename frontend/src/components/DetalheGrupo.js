@@ -41,7 +41,7 @@ export function DetalheGrupo({
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center mb-3">
+      <div className="detail-nav">
         <button className="btn btn-sm btn-outline-secondary" onClick={voltar}>
           ← Meus grupos
         </button>
@@ -50,40 +50,48 @@ export function DetalheGrupo({
         </button>
       </div>
 
-      <h3>{grupo.nome}</h3>
-      <p className="text-muted">
-        Criado por {nomeDe(grupo.criador)} · contrato{" "}
-        <small>{grupo.endereco}</small>
-        <br />
-        Total gasto no grupo: <b>{ethers.utils.formatEther(grupo.totalGasto)} ETH</b>
-      </p>
+      <div className="detail-hero">
+        <div>
+          <h1>{grupo.nome}</h1>
+          <p>Criado por {nomeDe(grupo.criador)}</p>
+          <p className="detail-contract">Contrato <code>{grupo.endereco}</code></p>
+        </div>
+        <div className="detail-total">
+          <span>Total gasto no grupo</span>
+          <strong>{ethers.utils.formatEther(grupo.totalGasto)} ETH</strong>
+        </div>
+      </div>
 
       {/* ---------- Membros e saldos ---------- */}
-      <h5>Membros e saldos</h5>
-      <table className="table table-sm">
-        <thead>
-          <tr>
-            <th>Membro</th>
-            <th>Endereço</th>
-            <th>Saldo</th>
-          </tr>
-        </thead>
-        <tbody>
-          {grupo.membros.map((m) => {
-            const s = formatarSaldo(m.saldo);
-            const souEu = m.endereco.toLowerCase() === eu;
-            return (
-              <tr key={m.endereco} className={souEu ? "table-primary" : ""}>
-                <td>{nomeDe(m.endereco)}</td>
-                <td>
-                  <small className="text-muted">{abreviar(m.endereco)}</small>
-                </td>
-                <td className={s.classe}>{s.texto}</td>
+      <section className="card section-card" aria-labelledby="membros-titulo">
+        <h2 id="membros-titulo" className="section-title">Membros e saldos</h2>
+        <div className="table-responsive">
+          <table className="table members-table">
+            <thead>
+              <tr>
+                <th>Membro</th>
+                <th>Endereço</th>
+                <th>Saldo</th>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            </thead>
+            <tbody>
+              {grupo.membros.map((m) => {
+                const s = formatarSaldo(m.saldo);
+                const souEu = m.endereco.toLowerCase() === eu;
+                return (
+                  <tr key={m.endereco} className={souEu ? "table-primary" : ""}>
+                    <td>{nomeDe(m.endereco)}</td>
+                    <td>
+                      <small className="text-muted">{abreviar(m.endereco)}</small>
+                    </td>
+                    <td className={s.classe}>{s.texto}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {/* ---------- Registrar despesa (só membros) ---------- */}
       {souMembro && (
@@ -111,39 +119,41 @@ export function DetalheGrupo({
       )}
 
       {/* ---------- Histórico ---------- */}
-      <h5 className="mt-4">Histórico</h5>
-      {grupo.historico.length === 0 ? (
-        <div className="alert alert-secondary">Nenhuma movimentação ainda.</div>
-      ) : (
-        <ul className="list-group">
-          {grupo.historico.map((h) => (
-            <li className="list-group-item" key={h.chave}>
-              <small className="text-muted float-right">
-                {h.data.toLocaleString("pt-BR")}
-              </small>
+      <section className="card section-card mt-4" aria-labelledby="historico-titulo">
+        <h2 id="historico-titulo" className="section-title">Histórico</h2>
+        {grupo.historico.length === 0 ? (
+          <p className="history-empty">Nenhuma movimentação ainda.</p>
+        ) : (
+          <ul className="list-group list-group-flush">
+            {grupo.historico.map((h) => (
+              <li className="list-group-item" key={h.chave}>
+                <small className="text-muted history-date">
+                  {h.data.toLocaleString("pt-BR")}
+                </small>
 
-              {h.tipo === "despesa" ? (
-                <>
-                  <span className="badge badge-warning mr-2">Despesa</span>
-                  <b>{h.descricao}</b> — {nomeDe(h.pagador)} pagou{" "}
-                  <b>{ethers.utils.formatEther(h.valor)} ETH</b>
-                  <br />
-                  <small className="text-muted">
-                    Dividido entre: {h.participantes.map(nomeDe).join(", ")}
-                  </small>
-                </>
-              ) : (
-                <>
-                  <span className="badge badge-success mr-2">Quitação</span>
-                  {nomeDe(h.devedor)} pagou{" "}
-                  <b>{ethers.utils.formatEther(h.valor)} ETH</b> para{" "}
-                  {nomeDe(h.credor)}
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+                {h.tipo === "despesa" ? (
+                  <>
+                    <span className="badge badge-warning mr-2">Despesa</span>
+                    <b>{h.descricao}</b> — {nomeDe(h.pagador)} pagou{" "}
+                    <b>{ethers.utils.formatEther(h.valor)} ETH</b>
+                    <br />
+                    <small className="text-muted">
+                      Dividido entre: {h.participantes.map(nomeDe).join(", ")}
+                    </small>
+                  </>
+                ) : (
+                  <>
+                    <span className="badge badge-success mr-2">Quitação</span>
+                    {nomeDe(h.devedor)} pagou{" "}
+                    <b>{ethers.utils.formatEther(h.valor)} ETH</b> para{" "}
+                    {nomeDe(h.credor)}
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

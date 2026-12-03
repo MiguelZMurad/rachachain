@@ -12,6 +12,7 @@ import { ConnectWallet } from "./ConnectWallet";
 import { Loading } from "./Loading";
 import { TransactionErrorMessage } from "./TransactionErrorMessage";
 import { WaitingForTransactionMessage } from "./WaitingForTransactionMessage";
+import { AppHeader } from "./AppHeader";
 
 // Componentes do RachaChain
 import { MeusGrupos } from "./MeusGrupos";
@@ -85,131 +86,145 @@ export class Dapp extends React.Component {
     } = this.state;
 
     return (
-      <div className="container p-4">
-        <h1>RachaChain</h1>
-        <p>
-          Conectado como <b>{abreviar(selectedAddress)}</b>{" "}
-          <span className="badge badge-primary">{REDES[chainId].nome}</span>
-        </p>
-
-        <hr />
-
-        {/* Atividade detectada pelos eventos dos contratos */}
-        {this.state.aviso && (
-          <div className="alert alert-info d-flex justify-content-between align-items-center">
-            <span>🔔 {this.state.aviso}</span>
-            <button
-              type="button"
-              className="close"
-              onClick={() => this.setState({ aviso: undefined })}
-            >
-              <span>&times;</span>
-            </button>
+      <>
+        <AppHeader>
+          <div className="wallet-status">
+            <span className="network-pill">{REDES[chainId].nome}</span>
+            <code className="wallet-address" title={selectedAddress}>
+              {abreviar(selectedAddress)}
+            </code>
           </div>
-        )}
-
-        {/* Mensagens de transação */}
-        {txBeingSent && <WaitingForTransactionMessage txHash={txBeingSent} />}
-        {transactionError && (
-          <TransactionErrorMessage
-            message={this._getRpcErrorMessage(transactionError)}
-            dismiss={() => this.setState({ transactionError: undefined })}
-          />
-        )}
-
-        {/* Tela de um grupo */}
-        {grupoAberto && this.state.detalheErro && (
-          <div>
-            <button
-              className="btn btn-sm btn-outline-secondary mb-3"
-              onClick={() => this._fecharGrupo()}
-            >
-              ← Meus grupos
-            </button>
-            <div className="alert alert-danger">
-              Não foi possível carregar o grupo: {this.state.detalheErro}
-            </div>
-            <button
-              className="btn btn-primary"
-              onClick={() => this._abrirGrupo(grupoAberto)}
-            >
-              Tentar de novo
-            </button>
-          </div>
-        )}
-
-        {grupoAberto && !this.state.detalheErro && (
-          detalhe ? (
-            <DetalheGrupo
-              grupo={detalhe}
-              meuEndereco={selectedAddress}
-              voltar={() => this._fecharGrupo()}
-              atualizar={() => this._abrirGrupo(grupoAberto)}
-              registrarDespesa={(...args) => this._registrarDespesa(grupoAberto, ...args)}
-              quitar={(...args) => this._quitar(grupoAberto, ...args)}
-              adicionarMembro={(...args) => this._adicionarMembro(grupoAberto, ...args)}
-            />
-          ) : (
-            <Loading />
-          )
-        )}
-
-        {/* Lista de grupos */}
-        {!grupoAberto && (<>
-        {mostrarCriar && (
-          <CriarGrupo
-            meuEndereco={selectedAddress}
-            criarGrupo={(...args) => this._criarGrupo(...args)}
-            cancelar={() => this.setState({ mostrarCriar: false })}
-          />
-        )}
-
-        <div className="d-flex justify-content-between align-items-center mb-2">
-          <h4 className="mb-0">Meus grupos</h4>
-          <div>
-            {!mostrarCriar && (
+        </AppHeader>
+        <main className="app-container app-content">
+          {/* Atividade detectada pelos eventos dos contratos */}
+          {this.state.aviso && (
+            <div className="alert alert-info notice" role="status">
+              <span>{this.state.aviso}</span>
               <button
-                className="btn btn-sm btn-primary mr-2"
-                onClick={() => this.setState({ mostrarCriar: true })}
+                type="button"
+                className="close"
+                aria-label="Dispensar aviso"
+                onClick={() => this.setState({ aviso: undefined })}
               >
-                + Novo grupo
+                <span>&times;</span>
               </button>
-            )}
-            <button
-              className="btn btn-sm btn-outline-secondary"
-              onClick={() => this._carregarGrupos()}
-            >
-              Atualizar
-            </button>
-          </div>
-        </div>
+            </div>
+          )}
 
-        <MeusGrupos
-          grupos={grupos}
-          meuEndereco={selectedAddress}
-          abrir={(endereco) => this._abrirGrupo(endereco)}
-        />
-        </>)}
-      </div>
+          {/* Mensagens de transação */}
+          {txBeingSent && <WaitingForTransactionMessage txHash={txBeingSent} />}
+          {transactionError && (
+            <TransactionErrorMessage
+              message={this._getRpcErrorMessage(transactionError)}
+              dismiss={() => this.setState({ transactionError: undefined })}
+            />
+          )}
+
+          {/* Tela de um grupo */}
+          {grupoAberto && this.state.detalheErro && (
+            <div>
+              <button
+                className="btn btn-sm btn-outline-secondary mb-3"
+                onClick={() => this._fecharGrupo()}
+              >
+                ← Meus grupos
+              </button>
+              <div className="alert alert-danger">
+                Não foi possível carregar o grupo: {this.state.detalheErro}
+              </div>
+              <button
+                className="btn btn-primary"
+                onClick={() => this._abrirGrupo(grupoAberto)}
+              >
+                Tentar de novo
+              </button>
+            </div>
+          )}
+
+          {grupoAberto && !this.state.detalheErro && (
+            detalhe ? (
+              <DetalheGrupo
+                grupo={detalhe}
+                meuEndereco={selectedAddress}
+                voltar={() => this._fecharGrupo()}
+                atualizar={() => this._abrirGrupo(grupoAberto)}
+                registrarDespesa={(...args) => this._registrarDespesa(grupoAberto, ...args)}
+                quitar={(...args) => this._quitar(grupoAberto, ...args)}
+                adicionarMembro={(...args) => this._adicionarMembro(grupoAberto, ...args)}
+              />
+            ) : (
+              <Loading />
+            )
+          )}
+
+          {/* Lista de grupos */}
+          {!grupoAberto && (
+            <>
+              <div className="page-intro">
+                <div>
+                  <h1>Meus grupos</h1>
+                  <p>Acompanhe suas despesas compartilhadas e os saldos de cada grupo.</p>
+                </div>
+                <div className="page-actions">
+                  <button
+                    className="btn btn-outline-secondary"
+                    onClick={() => this._carregarGrupos()}
+                  >
+                    Atualizar
+                  </button>
+                  {!mostrarCriar && (
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => this.setState({ mostrarCriar: true })}
+                    >
+                      + Novo grupo
+                    </button>
+                  )}
+                </div>
+              </div>
+              {mostrarCriar && (
+                <CriarGrupo
+                  meuEndereco={selectedAddress}
+                  criarGrupo={(...args) => this._criarGrupo(...args)}
+                  cancelar={() => this.setState({ mostrarCriar: false })}
+                />
+              )}
+              <MeusGrupos
+                grupos={grupos}
+                meuEndereco={selectedAddress}
+                abrir={(endereco) => this._abrirGrupo(endereco)}
+              />
+            </>
+          )}
+        </main>
+      </>
     );
   }
 
   _renderRedeErro() {
     return (
-      <div className="container p-4">
-        <h1>RachaChain</h1>
-        <div className="alert alert-warning">{this.state.redeErro}</div>
-        <p>Escolha uma rede:</p>
-        {Object.entries(REDES).map(([id, rede]) => (
-          <button
-            key={id}
-            className="btn btn-primary mr-2"
-            onClick={() => this._trocarRede(rede.hex)}
-          >
-            {rede.nome}
-          </button>
-        ))}
-      </div>
+      <>
+        <AppHeader />
+        <main className="app-container app-content">
+          <div className="card">
+            <div className="card-body">
+              <h1 className="card-title">Escolha uma rede</h1>
+              <div className="alert alert-warning">{this.state.redeErro}</div>
+              <div className="page-actions">
+                {Object.entries(REDES).map(([id, rede]) => (
+                  <button
+                    key={id}
+                    className="btn btn-primary"
+                    onClick={() => this._trocarRede(rede.hex)}
+                  >
+                    {rede.nome}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </main>
+      </>
     );
   }
 
