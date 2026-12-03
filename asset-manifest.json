@@ -1,13 +1,13 @@
 {
   "files": {
-    "main.css": "/rachachain/static/css/main.da2e0916.css",
-    "main.js": "/rachachain/static/js/main.99e4d9f4.js",
+    "main.css": "/rachachain/static/css/main.d5e6300c.css",
+    "main.js": "/rachachain/static/js/main.2453574d.js",
     "index.html": "/rachachain/index.html",
-    "main.da2e0916.css.map": "/rachachain/static/css/main.da2e0916.css.map",
-    "main.99e4d9f4.js.map": "/rachachain/static/js/main.99e4d9f4.js.map"
+    "main.d5e6300c.css.map": "/rachachain/static/css/main.d5e6300c.css.map",
+    "main.2453574d.js.map": "/rachachain/static/js/main.2453574d.js.map"
   },
   "entrypoints": [
-    "static/css/main.da2e0916.css",
-    "static/js/main.99e4d9f4.js"
+    "static/css/main.d5e6300c.css",
+    "static/js/main.2453574d.js"
   ]
 }
